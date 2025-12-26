@@ -2336,6 +2336,17 @@ export namespace VxeTablePropTypes {
       $table: VxeTableConstructor<DT> & VxeTablePrivateMethods<DT>
       $grid: VxeGridConstructor<DT> | null | undefined
     }): void
+    /**
+     * 清除编辑之前的回调，该方法返回 false 则阻止清除编辑状态
+     */
+    beforeClearEdit?(params: {
+      row: DT
+      rowIndex: number
+      column: VxeTableDefines.ColumnInfo<DT>
+      columnIndex: number
+      $table: VxeTableConstructor<DT> & VxeTablePrivateMethods<DT>
+      $grid: VxeGridConstructor<DT> | null | undefined
+    }): Promise<boolean> | boolean
 
     /**
      * 请使用 beforeEditMethod

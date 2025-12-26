@@ -517,32 +517,65 @@ const editHook: VxeGlobalHooksHandles.HookOptions = {
        * 清除激活的编辑
        */
       clearEdit (evnt) {
+        const editOpts = computeEditOpts.value
         const { editStore } = reactData
         const { actived, focused } = editStore
         const { row, column } = actived
-        if (row || column) {
-          syncActivedCell()
-          actived.args = null
-          actived.row = null
-          actived.column = null
-          $xetable.updateFooter()
-          $xetable.dispatchEvent('edit-closed', {
-            row,
-            rowIndex: $xetable.getRowIndex(row),
-            $rowIndex: $xetable.getVMRowIndex(row),
-            column,
-            columnIndex: $xetable.getColumnIndex(column),
-            $columnIndex: $xetable.getVMColumnIndex(column)
-          }, evnt || null)
+        const { beforeClearEdit } = editOpts
+
+        const clearEditAction = () => {
+          if (row || column) {
+            syncActivedCell()
+            actived.args = null
+            actived.row = null
+            actived.column = null
+            $xetable.updateFooter()
+            $xetable.dispatchEvent('edit-closed', {
+              row,
+              rowIndex: $xetable.getRowIndex(row),
+              $rowIndex: $xetable.getVMRowIndex(row),
+              column,
+              columnIndex: $xetable.getColumnIndex(column),
+              $columnIndex: $xetable.getVMColumnIndex(column)
+            }, evnt || null)
+          }
+          if (GlobalConfig.cellVaildMode === 'obsolete') {
+            if ($xetable.clearValidate) {
+              return $xetable.clearValidate()
+            }
+          }
+          focused.row = null
+          focused.column = null
+          return nextTick()
         }
-        if (GlobalConfig.cellVaildMode === 'obsolete') {
-          if ($xetable.clearValidate) {
-            return $xetable.clearValidate()
+
+        if (row || column) {
+          if (beforeClearEdit) {
+            const result = beforeClearEdit({
+              row,
+              rowIndex: $xetable.getRowIndex(row),
+              column,
+              columnIndex: $xetable.getColumnIndex(column),
+              $table: $xetable,
+              $grid: $xetable.xegrid
+            })
+
+            if (result instanceof Promise) {
+              return result.then((shouldClear) => {
+                if (shouldClear !== false) {
+                  return clearEditAction()
+                }
+                return nextTick()
+              })
+            } else {
+              if (result === false) {
+                return nextTick()
+              }
+            }
           }
         }
-        focused.row = null
-        focused.column = null
-        return nextTick()
+
+        return clearEditAction()
       },
       /**
        * 清除所选中源状态
